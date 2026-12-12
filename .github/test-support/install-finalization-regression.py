@@ -14,12 +14,132 @@ from commands import quick_validate as validator
 
 
 class FrontmatterTests(unittest.TestCase):
-    def validate(self, body):
+    @staticmethod
+    def validate_document(text):
         with tempfile.TemporaryDirectory(prefix="qv-") as directory:
             root = Path(directory)
-            (root / "SKILL.md").write_text("---\n" + body + "\n---\n", encoding="utf-8")
-            with patch.object(validator, "yaml", None):
-                return validator.validate_skill(root)
+            (root / "SKILL.md").write_text(text, encoding="utf-8")
+            return validator.validate_skill(root)
+
+    def validate(self, body):
+        with patch.object(validator, "yaml", None):
+            return self.validate_document("---\n" + body + "\n---\n")
+
+    @staticmethod
+    def portable_cases():
+        root = Path(__file__).resolve().parents[2]
+        yield "repository SKILL.md", (root / "SKILL.md").read_text(encoding="utf-8"), True
+        base = "name: fixture\ndescription: useful"
+        valid = {
+            "basic": base,
+            "metadata": base + '\nmetadata:\n  author: test\n  version: "1.0"',
+            "compatibility": base + "\ncompatibility: Python 3.11+",
+            "license": base + "\nlicense: AGPL-3.0",
+            "allowed-tools": base + "\nallowed-tools: Bash(git:*) Read",
+            "quoted punctuation": 'name: fixture\ndescription: "a: # \\"quoted\\"" # comment',
+            "single quotes": "name: fixture\ndescription: 'it''s a: # test'",
+            "quoted scalars": base + '\nmetadata:\n  date: "2026-01-01"\n  flag: "true"\n  end: "trailing:"',
+            "metadata comments": base + "\nmetadata: # info\n  # note\n  author: test\n\n  version: v1 # stable",
+        }
+        invalid = {
+            "duplicate name": base + "\nname: other",
+            "duplicate author": base + "\nmetadata:\n  author: one\n  author: two",
+            "unexpected key": base + "\nother: value",
+            "numeric top-level key": base + "\n1: unexpected",
+            "space indentation": "name: fixture\n  description: useful",
+            "tab indentation": "name: fixture\n\tdescription: useful",
+            "tab after colon": "name:\tfixture\ndescription: useful",
+            "tab before comment": base + "\t# invalid",
+            "inconsistent metadata indentation": base + "\nmetadata:\n  author: test\n   version: v1",
+            "empty": "",
+            "comments only": "# first\n\n# last",
+            "empty description": 'name: fixture\ndescription: ""',
+            "comment as description": "name: fixture\ndescription: # empty",
+            "less than": "name: fixture\ndescription: a < b",
+            "greater than": "name: fixture\ndescription: a > b",
+            "description 1025": "name: fixture\ndescription: " + "x" * 1025,
+            "invalid name": "name: Bad_Name\ndescription: useful",
+            "compatibility 501": base + "\ncompatibility: " + "x" * 501,
+            "empty compatibility": base + '\ncompatibility: ""',
+            "scalar metadata": base + "\nmetadata: not-a-map",
+            "empty metadata": base + "\nmetadata:",
+            "metadata before sibling": base + "\nmetadata: # empty\n\n# note\nlicense: MIT",
+            "nested metadata": base + "\nmetadata:\n  author:\n    name: test",
+            "numeric metadata": base + "\nmetadata:\n  version: 1.0",
+            "non-string metadata key": base + "\nmetadata:\n  true: text",
+            "missing space": "name:fixture\ndescription: useful",
+            "missing nested space": base + "\nmetadata:\n  author:test",
+            "unclosed quote": 'name: fixture\ndescription: "unfinished',
+            "date": "name: fixture\ndescription: 2026-01-01",
+            "timestamp": "name: fixture\ndescription: 2026-01-01T12:34:56Z",
+            "invalid date": "name: fixture\ndescription: 2026-02-30",
+            "reserved value": base + "\nlicense: =",
+            "trailing colon": "name: fixture\ndescription: trailing:",
+        }
+        for field in ("license", "allowed-tools"):
+            for label, value in (("missing", ""), ("empty", ' ""'), ("blank", ' " "'), ("boolean", " false")):
+                invalid[f"{label} {field}"] = f"{base}\n{field}:{value}"
+        for cases, expected in ((valid, True), (invalid, False)):
+            for label, body in cases.items():
+                yield label, f"---\n{body}\n---\n", expected
+        yield "adjacent delimiters", "---\n---\n", False
+        yield "missing opener", base + "\n---\n", False
+        yield "missing closer", "---\n" + base, False
+        yield "invalid opener", "---suffix\n" + base + "\n---\n", False
+        yield "invalid closer", "---\n" + base + "\n---suffix\n", False
+
+    @staticmethod
+    def rich_cases():
+        for label, fields, expected in (
+            ("literal block", "description: |\n  useful", True),
+            ("folded block", "description: >\n  useful", True),
+            ("flow mapping", 'description: useful\nmetadata: {author: test, version: "1.0"}', True),
+            ("empty flow mapping", "description: useful\nmetadata: {}", True),
+            ("merged mapping", 'description: useful\nmetadata:\n  <<: {author: test}\n  version: "1.0"', True),
+            ("flow duplicate", "description: useful\nmetadata: {author: one, author: two}", False),
+            ("unsupported tag", "description: !!python/name:builtins.str", False),
+            ("anchor and alias", "description: &text useful\nlicense: *text", True),
+            ("block sequence", "description: useful\nallowed-tools:\n  - Read", False),
+            ("flow sequence", "description: useful\nallowed-tools: [Read]", False),
+            ("inline sequence marker", "description: - item", False),
+            ("null", "description: null", False),
+            ("boolean", "description: true", False),
+            ("number", "description: 42", False),
+            ("hexadecimal", "description: 0x10", False),
+        ):
+            yield label, f"---\nname: fixture\n{fields}\n---\n", expected
+
+    def test_portable_frontmatter_parity(self):
+        for label, text, expected in self.portable_cases():
+            with self.subTest(case=label):
+                with patch.object(validator, "yaml", None):
+                    simple = self.validate_document(text)
+                    parsed = validator.parse_frontmatter(text)
+                self.assertEqual(simple[0], expected, simple)
+                if label in {"date", "timestamp", "trailing colon"}:
+                    self.assertEqual(simple[1], "Unsupported YAML scalar; quote strings or install PyYAML")
+                if label in {"empty", "comments only", "adjacent delimiters"}:
+                    self.assertEqual(parsed, (None, "Frontmatter must be a YAML dictionary"))
+                if label in {"empty metadata", "metadata before sibling"}:
+                    self.assertEqual(simple[1], "Metadata must be a string-to-string mapping")
+                if label.startswith("duplicate "):
+                    self.assertEqual(simple[1], "Duplicate frontmatter key: " + label.split()[1])
+                if validator.yaml is not None:
+                    full = self.validate_document(text)
+                    self.assertEqual(full[0], expected, full)
+                    if expected or label.startswith("duplicate "):
+                        self.assertEqual(validator.parse_frontmatter(text), parsed)
+
+    def test_rich_yaml_requires_pyyaml(self):
+        for label, text, expected in self.rich_cases():
+            with self.subTest(case=label):
+                with patch.object(validator, "yaml", None):
+                    valid, error = self.validate_document(text)
+                self.assertFalse(valid)
+                self.assertIn("PyYAML", error)
+                if validator.yaml is not None:
+                    full = self.validate_document(text)
+                    self.assertEqual(full[0], expected, full)
 
     def test_minimal_python_accepts_repository_skill(self):
         root = Path(__file__).resolve().parents[2]

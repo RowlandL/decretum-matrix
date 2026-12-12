@@ -326,10 +326,12 @@ class ShiguanRecall:
             return False
         return True
 
-    def build(self, force: bool = False) -> None:
+    def build(self, force: bool = False, *, wait: bool = True) -> None:
         # Per-engine single-flight; force rebuilds wait for one another. Failed
         # builds leave the last published generation intact and may be retried.
-        with self._build_lock:
+        if not self._build_lock.acquire(blocking=wait):
+            return
+        try:
             source, kind = self._source()
             # Bind the lock to the actual source, including a references override.
             # Capture rows and stamp together, then release before slow embedding.
@@ -366,6 +368,8 @@ class ShiguanRecall:
                 cache_location = f"unavailable:{cache}"
             self._snapshot = _IndexSnapshot(rows=rows, vecs=vecs, stamp=stamp, built_at=built_at,
                 build_seconds=build_seconds, source_kind=kind, source_path=str(source), cache_path=cache_location)
+        finally:
+            self._build_lock.release()
 
     # ---------- 检索 ----------
     @staticmethod
@@ -389,7 +393,9 @@ class ShiguanRecall:
 
     def recall(self, state: str, k: int = 5, same_top: bool = False) -> dict:
         if not self._index_is_current():
-            self.build()
+            # Cold queries wait for the first snapshot; warm queries serve the
+            # last published snapshot while another build already holds the lock.
+            self.build(wait=self._snapshot.vecs is None)
         snapshot = self._snapshot
         assert snapshot.vecs is not None
         q = self._embed([state])

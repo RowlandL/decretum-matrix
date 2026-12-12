@@ -1,5 +1,13 @@
 # Release Notes
 
+## beta1.2.7
+
+- F17 前言解析一致性：有 PyYAML 与无 PyYAML 两后端在重复键（顶层及 `metadata`）、空 `metadata:`、未知嵌套、非法缩进、缺失冒号空白、裸日期/隐式标量和无效字段上判定一致，统一拒绝，不做扁平化“修正”；71 例双后端回归矩阵全部通过（56 例一致 + 15 例复杂 YAML 边界）。
+- 无 PyYAML 时，块标量、流式集合、锚点/别名与序列等复杂 YAML 保持 fail-closed 并明确提示需安装 PyYAML；未新增 YAML 引擎或哈希校验脚本。
+- 顺带修复 `beta1.2.6` F14 引入的并发回归：`ShiguanRecall.recall()` 仅在冷启动尚未发布快照时阻塞等待，已有已发布快照且另一重建持锁进行时直接保留既有快照返回，恢复 `check_shiguan_concurrency` 全绿。
+- 同步补充 2026-12-13 后续重构目标语言路线（C++ / Node 替代 Python / Rust，`PLANNED_UNVERIFIED`），不改变 `beta1.2.7` 实现范围。
+- npm 版本为 `1.2.7-beta.0`，继续使用 `beta` dist-tag；远端 Release、CI、GitHub Packages 与 Wiki 状态以发布后回读为准。
+
 ## beta1.1.2
 
 - 当前发布线统一为 `beta1.1.2`；根 `package.json` 继续保持 version-neutral 的

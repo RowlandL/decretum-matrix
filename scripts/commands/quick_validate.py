@@ -27,6 +27,24 @@ except ImportError:  # pragma: no cover - exercised only on minimal hosts.
     yaml = None
 
 
+if yaml is not None:
+    class _DuplicateFrontmatterKeyError(yaml.YAMLError):
+        pass
+
+    class _UniqueKeySafeLoader(yaml.SafeLoader):
+        def construct_mapping(self, node, deep=False):
+            # SafeLoader flattens merges and checks key hashability first.
+            mapping = super().construct_mapping(node, deep=deep)
+            if len(mapping) != len(node.value):
+                seen = set()
+                for key_node, _ in node.value:
+                    key = self.construct_object(key_node, deep=deep)
+                    if key in seen:
+                        raise _DuplicateFrontmatterKeyError(key)
+                    seen.add(key)
+            return mapping
+
+
 MAX_SKILL_NAME_LENGTH = 64
 ALLOWED_FRONTMATTER_KEYS = {
     "name",
@@ -42,15 +60,17 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object] | None, str | None]:
     if not text.startswith("---"):
         return None, "No YAML frontmatter found"
 
-    match = re.match(r"^---\r?\n(.*?)\r?\n---(?:\r?\n|$)", text, re.DOTALL)
+    match = re.match(r"^---\r?\n(.*?)^---(?:\r?\n|\Z)", text, re.DOTALL | re.MULTILINE)
     if not match:
         return None, "Invalid frontmatter format"
 
     frontmatter_text = match.group(1)
     if yaml is not None:
         try:
-            frontmatter = yaml.safe_load(frontmatter_text)
-        except yaml.YAMLError as exc:
+            frontmatter = yaml.load(frontmatter_text, Loader=_UniqueKeySafeLoader)
+        except _DuplicateFrontmatterKeyError as exc:
+            return None, f"Duplicate frontmatter key: {exc}"
+        except (yaml.YAMLError, ValueError) as exc:
             return None, f"Invalid YAML in frontmatter: {exc}"
         if not isinstance(frontmatter, dict):
             return None, "Frontmatter must be a YAML dictionary"
@@ -59,29 +79,46 @@ def parse_frontmatter(text: str) -> tuple[dict[str, object] | None, str | None]:
     return _parse_simple_frontmatter(frontmatter_text)
 
 
+# Reject implicit non-string scalars instead of converting them on minimal hosts.
+_NON_STRING_SCALAR = re.compile(
+    r"null|~|true|false|yes|no|on|off|<<|=|[+-]?\.inf|\.nan"
+    r"|[+-]?(?:0x[\da-f_]+|0b[01_]+|[1-9][\d_]*(?::[0-5]?\d)+(?:\.[\d_]*)?)"
+    r"|[+-]?(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:e[+-]?\d+)?"
+    r"|\d{4}-\d\d-\d\d"
+    r"|\d{4}-\d\d?-\d\d?(?:t|[ \t]+)\d\d?:\d\d:\d\d(?:\.\d*)?"
+    r"(?:[ \t]*(?:z|[+-]\d\d?(?::\d\d)?))?",
+    re.IGNORECASE,
+)
+
+
 def _parse_simple_frontmatter(text: str) -> tuple[dict[str, object] | None, str | None]:
     """Parse the portable scalar/metadata subset, never flatten nested YAML.
 
-    Rich YAML requires PyYAML; ambiguous syntax fails closed on minimal hosts.
+    Flow collections, block scalars, anchors, aliases and sequences need PyYAML.
+    Quote ambiguous strings such as dates, numbers, booleans and nulls.
     """
     result: dict[str, object] = {}
     metadata: dict[str, object] | None = None
     metadata_indent: int | None = None
     for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
+        content = line.lstrip(" ")
+        if not content or content.startswith("#"):
             continue
-        if "\t" in line[:len(line) - len(line.lstrip())]:
+        if content.startswith("\t"):
             return None, "Tabs are not valid YAML indentation"
-        indent = len(line) - len(line.lstrip(" "))
-        key, separator, raw = line.strip().partition(":")
-        if not separator or not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+        indent = len(line) - len(content)
+        key, separator, raw = content.partition(":")
+        if (not separator or (raw and raw[0] not in " \t")
+                or not re.fullmatch(r"[A-Za-z0-9_-]+", key) or _NON_STRING_SCALAR.fullmatch(key)):
             return None, "Unsupported YAML frontmatter; install PyYAML for rich YAML"
-        value = raw.strip()
+        value = raw.strip(" ")
         target = result
         if indent:
             if metadata is None or (metadata_indent is not None and indent != metadata_indent):
                 return None, "Invalid frontmatter indentation"
-            metadata_indent = indent
+            if metadata_indent is None:
+                metadata_indent = indent
+                result["metadata"] = metadata
             target = metadata
         else:
             metadata = None
@@ -90,27 +127,29 @@ def _parse_simple_frontmatter(text: str) -> tuple[dict[str, object] | None, str 
             return None, f"Duplicate frontmatter key: {key}"
         if not indent and key == "metadata" and (not value or value.startswith("#")):
             metadata = {}
-            result[key] = metadata
+            result[key] = None  # Empty blocks are null until the first child.
             continue
         if value.startswith('"'):
             try:
                 scalar, consumed = json.JSONDecoder().raw_decode(value)
             except ValueError:
                 return None, "Invalid quoted frontmatter scalar"
-            if not isinstance(scalar, str) or value[consumed:].strip().split("#", 1)[0]:
+            if not isinstance(scalar, str) or not re.fullmatch(r" *(?:#.*)?", value[consumed:]):
                 return None, "Invalid quoted frontmatter scalar"
         elif value.startswith("'"):
-            match = re.fullmatch(r"'((?:[^']|'')*)'(?:\s+#.*)?", value)
+            match = re.fullmatch(r"'((?:[^']|'')*)' *(?:#.*)?", value)
             if not match:
                 return None, "Invalid quoted frontmatter scalar"
             scalar = match.group(1).replace("''", "'")
         else:
-            scalar = re.split(r"\s+#", value, maxsplit=1)[0].rstrip()
-            if (not scalar or scalar[0] in "[{&*!>|@`%" or ": " in scalar
-                    or scalar.casefold() in {"null", "~", "true", "false", "yes", "no", "on", "off"}
-                    or re.fullmatch(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?", scalar)):
+            scalar = value.partition(" #")[0].rstrip(" ")
+            if (not scalar or "\t" in scalar or scalar[0] in "#[]{},&*!>|@`%"
+                    or re.search(r"^[-?](?:\s|$)|:(?:\s|$)", scalar)
+                    or _NON_STRING_SCALAR.fullmatch(scalar)):
                 return None, "Unsupported YAML scalar; quote strings or install PyYAML"
         target[key] = scalar
+    if not result:
+        return None, "Frontmatter must be a YAML dictionary"
     return result, None
 
 
@@ -127,7 +166,7 @@ def validate_skill(skill_path: Path) -> tuple[bool, str]:
     unexpected_keys = set(frontmatter) - ALLOWED_FRONTMATTER_KEYS
     if unexpected_keys:
         allowed = ", ".join(sorted(ALLOWED_FRONTMATTER_KEYS))
-        unexpected = ", ".join(sorted(unexpected_keys))
+        unexpected = ", ".join(sorted(map(str, unexpected_keys)))
         return (
             False,
             f"Unexpected key(s) in SKILL.md frontmatter: {unexpected}. "
@@ -172,6 +211,11 @@ def validate_skill(skill_path: Path) -> tuple[bool, str]:
             f"Description is too long ({len(description)} characters). Maximum is 1024 characters.",
         )
 
+    for field in ("license", "allowed-tools"):
+        if field in frontmatter:
+            value = frontmatter[field]
+            if not isinstance(value, str) or not value.strip():
+                return False, f"{field} must be a non-empty string"
     if "metadata" in frontmatter:
         metadata = frontmatter["metadata"]
         if not isinstance(metadata, dict) or any(

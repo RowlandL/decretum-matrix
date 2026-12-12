@@ -1,7 +1,7 @@
 {
   "archive_root": "decretum-matrix/",
-  "artifact_name": "decretum-matrix-beta1.2.6.zip",
-  "attestation_name": "decretum-matrix-beta1.2.6.release-attestation.json",
+  "artifact_name": "decretum-matrix-beta1.2.7.zip",
+  "attestation_name": "decretum-matrix-beta1.2.7.release-attestation.json",
   "authors": "AUTHORS.md",
   "build": {
     "atomic_publish": "same_directory_hard_link_no_replace",
@@ -16,12 +16,12 @@
   "contributing": "CONTRIBUTING.md",
   "contributor_license_agreement": "CLA.md",
   "display_name": "Decretum Matrix（诏令矩阵）",
-  "expected_final_tag": "refs/tags/beta1.2.6",
+  "expected_final_tag": "refs/tags/beta1.2.7",
   "files": [
     {
       "mode": "100644",
       "path": ".codex-plugin/plugin.json",
-      "sha256": "12d7f2e50f0126f0d97f107afbb701c2483296d8c4c9901c0064542c6954a6ac",
+      "sha256": "cce2d6d94e0b53c2576d9448714b9d9a0f695e00018e4824995766ee3a1acb55",
       "size": 730
     },
     {
@@ -87,13 +87,13 @@
     {
       "mode": "100644",
       "path": "README.md",
-      "sha256": "b7869da82ee17e712cefab1a131760cf83fcdc6cc7e17e24dba0000f51a7c2fe",
-      "size": 12494
+      "sha256": "ecd55f5dd5bab0cba1019f4ebe5f578c3ab155aa85348ae3c9fd0d7d0c73ef34",
+      "size": 12542
     },
     {
       "mode": "100644",
       "path": "SBOM.spdx.json",
-      "sha256": "e66392e7032f84381771f68fcf521dd0a92928f8478c58eafbbe8b22f54fcb03",
+      "sha256": "a718e88a97483ed5d7595b2c498211d5fbfdd121dfa9a74335ce5be254389d69",
       "size": 875
     },
     {
@@ -105,7 +105,7 @@
     {
       "mode": "100644",
       "path": "SKILL.md",
-      "sha256": "7786fb86b7f4426239c8bbb4ae26c7f8489107368419cb7fc148ded91a2ee28c",
+      "sha256": "554e99ecc05bbc5d58ca05ac53089c46ef3e8488ca7a2aa580e3162314c3bd95",
       "size": 9308
     },
     {
@@ -123,7 +123,7 @@
     {
       "mode": "100644",
       "path": "VERSION",
-      "sha256": "a68bb2d8d9869c7f05591eb6e451ea67a23f246d757bf1181b091dccd9cf6093",
+      "sha256": "f1f2a645279ef732d017ecee769eeb042b4eddfd7c908636104261db6ac23a2b",
       "size": 10
     },
     {
@@ -537,7 +537,7 @@
     {
       "mode": "100644",
       "path": "references/install.md",
-      "sha256": "1ab84e771a3950ebcab481f8158993c0662b1ab3de5f84d8bc86ec1f088dddef",
+      "sha256": "f8f70c1a4575aceb888929c2cbbc8fecf03b9b4e5ae2095375c46bee084f8b29",
       "size": 10668
     },
     {
@@ -567,8 +567,8 @@
     {
       "mode": "100644",
       "path": "references/manifests/github-release-metadata.v1.json",
-      "sha256": "8dd25b84ba51e03e53714687250b8d2c9a517e98a88b1c6b3ecec615229bc74c",
-      "size": 33487
+      "sha256": "6c23aaa09f4ec17d888ecce1dd4ea6cec689c7942121668d5d134654b172c607",
+      "size": 34257
     },
     {
       "mode": "100644",
@@ -591,7 +591,7 @@
     {
       "mode": "100644",
       "path": "references/manifests/skill-identity.v1.json",
-      "sha256": "2beff61a9c6f5dc5495c92bcab4a3cd955ebdeb6f0ccd8388f71118297ecada6",
+      "sha256": "0b76029fd609ebbb00b39ecfab850b5d62696bad540128f1ce564bcfa2d62a7b",
       "size": 1435
     },
     {
@@ -729,8 +729,8 @@
     {
       "mode": "100644",
       "path": "references/validation-packaging.md",
-      "sha256": "070f592b4157308b917225934e355d09f5d5f4119f3a0c9651c4883d4051437a",
-      "size": 2139
+      "sha256": "43ff55c8d633113a50e2dcf23c1bee61abc60c7cb6751cd8075fd5b8d2509880",
+      "size": 2328
     },
     {
       "mode": "100644",
@@ -1641,7 +1641,7 @@
     {
       "mode": "100644",
       "path": "scripts/checks/check_release_legal.py",
-      "sha256": "fe2f837fb02f7fff89c2815ef6db98bf55babb58aa0cedd9bd4ada9a9aaec602",
+      "sha256": "bd57ed1cf4e9246f1c1fc06d946dcef529b869891be0937f2bb662d0a2091a1b",
       "size": 24140
     },
     {
@@ -1653,7 +1653,7 @@
     {
       "mode": "100644",
       "path": "scripts/checks/check_release_metadata.py",
-      "sha256": "67fa1b5f2ada1ad37a50c10b5c3518203bdde7ea1675b77001ac31bbe0759976",
+      "sha256": "65fedf85e9bfb2490f078a6990c40a5b3135318a49b93cf5f4d96dc04cc875aa",
       "size": 9463
     },
     {
@@ -1935,7 +1935,7 @@
     {
       "mode": "100644",
       "path": "scripts/commands/build_release_artifacts.py",
-      "sha256": "007706a03589f07221c9c69c6704bb0033e77912e84218af3ed34657ec677f1d",
+      "sha256": "34dd927c4cc8bfea210a3114ba54254449d43c5ad5ba312e868676e4a716e574",
       "size": 39124
     },
     {
@@ -2103,7 +2103,7 @@
     {
       "mode": "100644",
       "path": "scripts/commands/package_skill.py",
-      "sha256": "7c904317a870bb5b41f7069987d561c978af222aa4867945bb74495f2f2e431d",
+      "sha256": "be89bc5887c4e831d7fe88db53aef8a94e6054b2c61dc262774ea32d359179da",
       "size": 69025
     },
     {
@@ -2133,8 +2133,8 @@
     {
       "mode": "100644",
       "path": "scripts/commands/quick_validate.py",
-      "sha256": "236f8cc651d03c2dbd26ff7c9784a8825a8a301df1513f7e798a729dfb7e2f8c",
-      "size": 12217
+      "sha256": "06b94f2e2bb8ddf4579a5e6dcaed0f41b2922644f18b69217b059ca8594c8c99",
+      "size": 14108
     },
     {
       "mode": "100644",
@@ -2163,7 +2163,7 @@
     {
       "mode": "100644",
       "path": "scripts/commands/release_payload_manifest.py",
-      "sha256": "a1804938d06a01f62f73ed3140aac0f36173dc398cb5e9ff02525aff637f118b",
+      "sha256": "96027602b98c3f929f034a6098deb6de1250f1195902b8f60b25daa2ea98cef6",
       "size": 31507
     },
     {
@@ -3069,8 +3069,8 @@
     {
       "mode": "100644",
       "path": "training/laya-shiguan/service/shiguan_recall.py",
-      "sha256": "fd997fe3e7c7ab010bb679c8784bfd7bf844b29e47189c32855cd4c2495fc61a",
-      "size": 18174
+      "sha256": "ace2ca2083a7ffba24b85765844c2dbb23f6106fd395de532f30a92ca8d80253",
+      "size": 18502
     },
     {
       "mode": "100644",
@@ -3112,10 +3112,10 @@
     "generated_portable_seed_count": 8,
     "manifest_in_file_inventory": false,
     "manifest_path": "release-manifest.json",
-    "payload_bytes": 9771587,
+    "payload_bytes": 9774813,
     "payload_file_count": 513,
     "payload_index_format": "mode SP sha256 SP size SP path LF; UTF-8; sorted by UTF-8 path bytes",
-    "payload_index_sha256": "f8af43e97e616e2f94de1f8381d9237e2c88500fb79b654de290b397363e1c1b",
+    "payload_index_sha256": "2747d225bf68dc79cd54edd0d8b5b492f6ee54f52f2c23ddc9bc38e3a9a0124d",
     "source_packaged_tracked_file_count": 505,
     "source_tracked_file_count": 699
   },
@@ -3127,7 +3127,7 @@
   "package_name": "decretum-matrix",
   "privacy_policy": "PRIVACY.md",
   "provenance": "PROVENANCE.md",
-  "release_label": "beta1.2.6",
+  "release_label": "beta1.2.7",
   "repository_only_files": [
     ".github/CODEOWNERS",
     ".github/test-support/candidate-attempt-regression.mjs",
@@ -3327,8 +3327,8 @@
   "sbom": "SBOM.spdx.json",
   "schema": "court.release_manifest.v2",
   "security_policy": "SECURITY.md",
-  "sidecar_name": "decretum-matrix-beta1.2.6.zip.sha256",
+  "sidecar_name": "decretum-matrix-beta1.2.7.zip.sha256",
   "third_party_notices": "THIRD_PARTY_NOTICES.md",
   "trademarks": "TRADEMARKS.md",
-  "version_core": "1.2.6"
+  "version_core": "1.2.7"
 }

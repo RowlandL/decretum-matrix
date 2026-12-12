@@ -6,8 +6,19 @@
     "max_body_chars": 1200,
     "required": true
   },
-  "latest_tag": "beta1.2.6",
+  "latest_tag": "beta1.2.7",
   "releases": [
+    {
+      "tag": "beta1.2.7",
+      "title": "Decretum Matrix beta1.2.7",
+      "summary": "前言解析在有无 PyYAML 的环境下对重复键等边界判定一致，复杂 YAML 仍明确提示需安装 PyYAML。",
+      "highlights": [
+        "重复键、空 metadata:、未知嵌套、非法缩进和无效字段在两后端统一拒绝，不做扁平化“修正”。",
+        "无 PyYAML 时，块标量、流式集合、锚点/别名和序列等复杂 YAML 仍然拒绝，并提示需安装 PyYAML。",
+        "修复 beta1.2.6 F14 并发回归：重建持锁期间热查询直接保留已发布快照，不阻塞并发重建。"
+      ],
+      "asset_note": "npm 版本为 1.2.7-beta.0；远端发布、CI 和宿主安装以各自回执为准。"
+    },
     {
       "tag": "beta1.2.6",
       "title": "Decretum Matrix beta1.2.6",

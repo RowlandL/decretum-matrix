@@ -1,5 +1,12 @@
 # Release Log
 
+## beta1.2.7 - 2026-12-13
+
+- F17：有 PyYAML 时不再静默覆盖重复键，改为与无 PyYAML 后端一致拒绝并给出诊断；空 `metadata:`、未知嵌套、非法缩进和无效字段在两后端统一拒绝，不做扁平化“修正”。
+- 无 PyYAML 时，块标量、流式集合、锚点/别名和序列等复杂 YAML 仍然拒绝，并提示需安装 PyYAML。没有新增 YAML 实现。
+- 顺带修复 `beta1.2.6` F14 并发回归：已有已发布快照且另一重建持锁进行时，`ShiguanRecall.recall()` 保留既有快照返回，避免阻塞并发重建（`check_shiguan_concurrency` 恢复通过）。
+- C++ / Node 后续重构路线仍未实施（`PLANNED_UNVERIFIED`）。npm 派生版本为 `1.2.7-beta.0`。外部发布、CI 和安装以各自回执为准。
+
 ## beta1.2.6 - 2026-11-17
 
 - F14：warm 查询复用已有 size/mtime 戳。索引增长后下一次查询返回新行；戳未变则不重建。没有新增摘要机制。
